@@ -1,0 +1,117 @@
+version: 1
+name: reporting_dimension_catalog
+
+dimensions:
+  - id: store
+    label: 门店
+    table: dbo.STORE_INFO
+    field: WAREH_NAME
+    join_key: WAREH_ID
+    groupable: true
+    filterable: true
+    category: store
+
+  - id: region_manager
+    label: 区经
+    table: dbo.STORE_INFO
+    field: STORE_MANAGER
+    join_key: WAREH_ID
+    groupable: true
+    filterable: true
+    category: store
+
+  - id: store_level
+    label: 店铺级别
+    table: dbo.STORE_INFO
+    field: STORE_LEVEL
+    join_key: WAREH_ID
+    groupable: true
+    filterable: true
+    category: store
+
+  - id: store_sales_group
+    label: 店铺销售组
+    table: dbo.STORE_INFO
+    field: STORE_GROUPS
+    join_key: WAREH_ID
+    groupable: true
+    filterable: true
+    category: store
+
+  - id: geographic_area
+    label: 地理区域
+    table: dbo.STORE_INFO
+    field: BUDGET_AREA
+    join_key: WAREH_ID
+    groupable: true
+    filterable: true
+    category: store
+
+  - id: store_format
+    label: 店铺业态
+    table: dbo.STORE_INFO
+    field: STORE_TYPE_DTL
+    join_key: WAREH_ID
+    groupable: true
+    filterable: true
+    category: store
+
+  - id: store_new_or_old
+    label: 新老店
+    table: dbo.STORE_INFO
+    field: STORE_NEW_OR_OLD
+    join_key: WAREH_ID
+    groupable: true
+    filterable: true
+    category: store
+
+  - id: prod_season_key
+    label: 年季
+    table: dbo.D_GSL
+    field: PROD_TINY_DEVPINFO
+    groupable: true
+    filterable: true
+    category: product
+
+  - id: prod_cat2
+    label: 品类
+    table: dbo.D_GSL
+    field: PROD_CAT2
+    groupable: true
+    filterable: true
+    category: product
+
+  - id: prod_wave
+    label: 波段
+    table: dbo.D_GSL
+    field: PROD_WAVE
+    groupable: true
+    filterable: true
+    category: product
+
+  - id: prod_no
+    label: 款号
+    table: dbo.D_GSL
+    field: PROD_NO
+    groupable: true
+    filterable: true
+    category: product
+
+  - id: std_prod_no
+    label: 标准款号
+    table: dbo.D_GSL
+    field: STD_PROD_NO
+    groupable: true
+    filterable: true
+    category: product
+
+  - id: skc
+    label: 款色
+    table: dbo.D_GSL
+    field: SKC
+    groupable: true
+    filterable: true
+    category: product
+
+defaults:
+  max_group_dimensions: 2

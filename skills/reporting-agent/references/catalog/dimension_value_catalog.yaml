@@ -1,0 +1,27 @@
+version: 1
+name: reporting_dimension_value_catalog
+
+dimension_values:
+  - dimension_id: geographic_area
+    values:
+      - 北京、山西、石家庄
+      - 哈尔滨、长春
+      - 江西、湖南湖北、重庆
+      - 昆明
+      - 兰州、大连、沈阳
+      - 深圳、赣州
+      - 西安、郑州、贵州、威海
+      - 浙江、江苏
+      - 浙江江苏安徽
+      - 中部联营
+
+  - dimension_id: region_manager
+    values:
+      - 陈杰
+      - 龚艳华
+      - 李红容
+      - 联营店
+      - 戚晓庆
+      - 饶聪倩
+      - 王丽华
+      - 周爱红

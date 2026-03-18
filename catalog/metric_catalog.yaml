@@ -1,0 +1,129 @@
+version: 1
+name: reporting_metric_catalog
+
+metrics:
+  - id: sales_amount
+    label: 业绩
+    source_table: dbo.D_GSL
+    formula_sql: SUM(COALESCE(D_GSL.SA, 0))
+    date_field: D_GSL.FSCL_DATE
+    compatible_dimension_categories:
+      - store
+      - product
+    compatible_dimensions:
+      - store
+      - region_manager
+      - store_level
+      - store_sales_group
+      - prod_season_key
+      - prod_cat2
+
+  - id: sales_qty
+    label: 销量
+    source_table: dbo.D_GSL
+    formula_sql: SUM(COALESCE(D_GSL.SQTY, 0))
+    date_field: D_GSL.FSCL_DATE
+    compatible_dimension_categories:
+      - store
+      - product
+    compatible_dimensions:
+      - store
+      - region_manager
+      - store_level
+      - store_sales_group
+      - prod_season_key
+      - prod_cat2
+
+  - id: tag_sales_amount
+    label: 吊牌金额
+    source_table: dbo.D_GSL
+    formula_sql: SUM(COALESCE(D_GSL.TAG_SA, 0))
+    date_field: D_GSL.FSCL_DATE
+    compatible_dimension_categories:
+      - store
+      - product
+    compatible_dimensions:
+      - store
+      - region_manager
+      - store_level
+      - store_sales_group
+      - prod_season_key
+      - prod_cat2
+
+  - id: kpi_amount
+    label: 指标
+    source_table: dbo.STORE_KPI
+    formula_sql: SUM(COALESCE(STORE_KPI.KPI_VAL, 0))
+    date_field: dbo.STORE_KPI.KPI_DATE
+    compatible_dimension_categories:
+      - store
+    compatible_dimensions:
+      - store
+      - region_manager
+      - store_level
+      - store_sales_group
+
+  - id: sales_to_last_week
+    label: 截至上周累计业绩
+    source_table: dbo.D_GSL
+    formula_sql: SUM(COALESCE(D_GSL.SA, 0))
+    date_field: dbo.D_GSL.FSCL_DATE
+    required_time_scope: month_to_last_completed_week
+    compatible_dimension_categories:
+      - store
+      - product
+    compatible_dimensions:
+      - store
+      - region_manager
+      - store_level
+      - store_sales_group
+      - prod_season_key
+      - prod_cat2
+
+  - id: kpi_to_last_week
+    label: 截至上周累计指标
+    source_table: dbo.STORE_KPI
+    formula_sql: SUM(COALESCE(STORE_KPI.KPI_VAL, 0))
+    date_field: dbo.STORE_KPI.KPI_DATE
+    required_time_scope: month_to_last_completed_week
+    compatible_dimension_categories:
+      - store
+    compatible_dimensions:
+      - store
+      - region_manager
+      - store_level
+      - store_sales_group
+
+  - id: month_total_kpi
+    label: 月总指标
+    source_table: dbo.STORE_KPI
+    formula_sql: SUM(COALESCE(STORE_KPI.KPI_VAL, 0))
+    date_field: dbo.STORE_KPI.KPI_DATE
+    required_time_scope: full_month_of_report_end
+    compatible_dimension_categories:
+      - store
+    compatible_dimensions:
+      - store
+      - region_manager
+      - store_level
+      - store_sales_group
+
+  - id: month_progress_rate
+    label: 月指标达成进度
+    type: derived
+    formula: sales_to_last_week / month_total_kpi
+    depends_on:
+      - sales_to_last_week
+      - month_total_kpi
+    compatible_dimension_categories:
+      - store
+    compatible_dimensions:
+      - store
+      - region_manager
+      - store_level
+      - store_sales_group
+    cautions:
+      - Do not combine month_progress_rate with product dimensions because KPI does not exist at product grain.
+
+defaults:
+  max_metrics: 3

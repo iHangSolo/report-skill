@@ -1,0 +1,88 @@
+version: 1
+name: reporting_schema_catalog
+
+tables:
+  - id: sales_fact
+    table: dbo.D_GSL
+    role: fact
+    grain: one row per sales document line
+    primary_key:
+      - RLB_NUM
+      - WAREH_ID
+      - PROD_ID
+    date_field: FSCL_DATE
+    joins:
+      - to: store_dim
+        on:
+          - left: WAREH_ID
+            right: WAREH_ID
+      - to: calendar_dim
+        on:
+          - left: FSCL_DATE
+            right: DATE_ID
+    metrics:
+      - SA
+      - SQTY
+      - TAG_SA
+    dimensions:
+      - WAREH_ID
+      - WAREH_NAME
+      - PROD_TINY_DEVPINFO
+      - PROD_CAT2
+    cautions:
+      - D_GSL sums are net values because negative rows exist.
+
+  - id: store_dim
+    table: dbo.STORE_INFO
+    role: dimension
+    grain: one row per store
+    primary_key:
+      - WAREH_ID
+    dimensions:
+      - WAREH_NAME
+      - STORE_MANAGER
+      - STORE_LEVEL
+      - STORE_GROUPS
+      - STORE_STATE
+
+  - id: kpi_fact
+    table: dbo.STORE_KPI
+    role: fact
+    grain: one row per store per KPI date
+    primary_key:
+      - ROW_ID
+    business_key:
+      - WAREH_ID
+      - KPI_DATE
+    date_field: KPI_DATE
+    joins:
+      - to: store_dim
+        on:
+          - left: WAREH_ID
+            right: WAREH_ID
+      - to: calendar_dim
+        on:
+          - left: KPI_DATE
+            right: DATE_ID
+    metrics:
+      - KPI_VAL
+
+  - id: calendar_dim
+    table: dbo.DIM_DATE
+    role: dimension
+    grain: one row per calendar day
+    primary_key:
+      - DATE_ID
+    key_fields:
+      - DATE_ID
+      - DAY_OF_WEEK
+      - NATURAL_WEEK_NUM
+      - NATURAL_WEEK_START
+      - NATURAL_WEEK_END
+      - MONTH_NAME
+      - ACCOUNT_PERIOD
+
+default_rules:
+  store_scope: STORE_INFO.STORE_STATE = N'现有店铺'
+  date_logic: always use dbo.DIM_DATE for relative dates
+  sales_source: default sales fact source is dbo.D_GSL

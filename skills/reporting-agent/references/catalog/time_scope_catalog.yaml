@@ -1,0 +1,27 @@
+version: 1
+name: reporting_time_scope_catalog
+
+time_scopes:
+  - id: last_natural_week
+    label: 上周
+    resolve:
+      - current_week = DIM_DATE.NATURAL_WEEK_NUM(as_of_date)
+      - previous_week = current_week - 1
+      - report_start_date = previous_week.NATURAL_WEEK_START
+      - report_end_date = previous_week.NATURAL_WEEK_END
+
+  - id: month_to_last_completed_week
+    label: 截至上周
+    resolve:
+      - current_week = DIM_DATE.NATURAL_WEEK_NUM(as_of_date)
+      - previous_week = current_week - 1
+      - report_end_date = previous_week.NATURAL_WEEK_END
+      - report_start_date = first_day_of_month(report_end_date)
+      - report_month_end = last_day_of_month(report_end_date)
+
+  - id: full_month_of_report_end
+    label: 截止日期所在月整月
+    resolve:
+      - requires_resolved_report_end_date = true
+      - report_month_start = first_day_of_month(report_end_date)
+      - report_month_end = last_day_of_month(report_end_date)

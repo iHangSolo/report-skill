@@ -1,0 +1,258 @@
+version: 1
+catalog_name: performance_reporting_mvp
+default_language: zh-CN
+owner: reporting-agent-mvp
+
+business_scope:
+  purpose: >
+    Support agent-driven store performance analysis for recurring reports such as
+    "截至上周的月指标达成进度".
+  current_mvp:
+    - current stores only
+    - store-level performance reporting
+    - net sales metrics
+    - monthly progress to the last completed natural week
+
+global_rules:
+  store_scope_rule: "Unless the user says otherwise, filter STORE_INFO.STORE_STATE = N'现有店铺'."
+  sales_fact_rule: "Use dbo.D_GSL as the primary sales fact source."
+  date_rule: "Use dbo.DIM_DATE for natural week and relative date logic. Avoid handwritten weekday math."
+  sales_metric_rule: "Treat D_GSL sums as net values because negative rows exist."
+  order_count_rule: "Do not infer order count from iv_gsl_byday_sum.cnt; it is detail-row count, not distinct order count."
+
+tables:
+  - name: dbo.D_GSL
+    business_role: sales_fact
+    grain: "one row per sales document and product, keyed by RLB_NUM + WAREH_ID + PROD_ID"
+    primary_key:
+      - RLB_NUM
+      - WAREH_ID
+      - PROD_ID
+    join_keys:
+      - column: WAREH_ID
+        joins_to:
+          - dbo.STORE_INFO.WAREH_ID
+      - column: FSCL_DATE
+        joins_to:
+          - dbo.DIM_DATE.DATE_ID
+    key_columns:
+      - name: FSCL_DATE
+        meaning: sales date
+      - name: WAREH_ID
+        meaning: store ID
+      - name: RLB_NUM
+        meaning: sales document number
+      - name: PROD_ID
+        meaning: product ID in the sales line
+    metric_columns:
+      - name: SA
+        meaning: net sales amount
+        aggregation: sum
+      - name: SQTY
+        meaning: net sales quantity
+        aggregation: sum
+      - name: TAG_SA
+        meaning: tag-price amount associated with the sales line
+        aggregation: sum
+    useful_dimensions:
+      - PROD_NO
+      - STD_PROD_NO
+      - PROD_CAT1
+      - PROD_CAT2
+      - PROD_YEAR
+      - PROD_SEASON
+      - PROD_WAVE
+      - PROD_TINY_DEVPINFO
+      - SKU
+      - SKC
+      - PROD_COLOR
+      - WAREH_NAME
+      - NWeek_NUM
+    cautions:
+      - "Negative rows exist; sums are net metrics, not gross metrics."
+      - "The table is more flexible than iv_gsl_byday_sum and should be the default source."
+
+  - name: dbo.STORE_INFO
+    business_role: store_dimension
+    grain: "one row per store"
+    primary_key:
+      - WAREH_ID
+    join_keys:
+      - column: WAREH_ID
+        joins_to:
+          - dbo.D_GSL.WAREH_ID
+          - dbo.STORE_KPI.WAREH_ID
+    key_columns:
+      - name: WAREH_ID
+        meaning: store ID
+      - name: WAREH_NAME
+        meaning: store name
+      - name: STORE_STATE
+        meaning: store lifecycle status
+    useful_dimensions:
+      - WAREH_CODE
+      - STORE_TYPE
+      - STORE_TYPE_DTL
+      - STORE_LEVEL
+      - STORE_MANAGER
+      - STORE_AD
+      - STORE_GROUPS
+      - OPEN_DATE
+      - DJ_WAREH_ID
+    recommended_filters:
+      - "STORE_STATE = N'现有店铺' for the current reporting MVP"
+
+  - name: dbo.STORE_KPI
+    business_role: store_kpi_fact
+    grain: "one row per store per KPI date"
+    primary_key:
+      - ROW_ID
+    business_key:
+      - WAREH_ID
+      - KPI_DATE
+    join_keys:
+      - column: WAREH_ID
+        joins_to:
+          - dbo.STORE_INFO.WAREH_ID
+      - column: KPI_DATE
+        joins_to:
+          - dbo.DIM_DATE.DATE_ID
+    key_columns:
+      - name: KPI_DATE
+        meaning: KPI date
+      - name: WAREH_ID
+        meaning: store ID
+    metric_columns:
+      - name: KPI_VAL
+        meaning: daily KPI value
+        aggregation: sum
+    cautions:
+      - "Monthly KPI is not stored as a single monthly row; compute it by summing daily KPI rows for the month."
+      - "For '截至上周累计指标', sum KPI_VAL from month start through the previous natural week end."
+
+  - name: dbo.DIM_DATE
+    business_role: calendar_dimension
+    grain: "one row per calendar date"
+    primary_key:
+      - DATE_ID
+    key_columns:
+      - name: DATE_ID
+        meaning: calendar date
+      - name: DAY_OF_WEEK
+        meaning: "1=Monday, 7=Sunday"
+      - name: NATURAL_WEEK_NUM
+        meaning: sequential natural week number
+      - name: NATURAL_WEEK_START
+        meaning: Monday of the natural week
+      - name: NATURAL_WEEK_END
+        meaning: Sunday of the natural week
+      - name: ACCOUNT_PERIOD
+        meaning: accounting period date
+      - name: MONTH_NAME
+        meaning: YYYY-MM
+    date_rules:
+      - "Natural week is Monday through Sunday."
+      - "Use NATURAL_WEEK_NUM to move between current week and previous week."
+      - "For a report '截至上周', use the previous natural week end, not the current date."
+
+relationships:
+  - name: sales_to_store
+    from: dbo.D_GSL.WAREH_ID
+    to: dbo.STORE_INFO.WAREH_ID
+    type: many_to_one
+    rule: "Every sales row must be mapped to a store."
+
+  - name: kpi_to_store
+    from: dbo.STORE_KPI.WAREH_ID
+    to: dbo.STORE_INFO.WAREH_ID
+    type: many_to_one
+    rule: "Every KPI row must be mapped to a store."
+
+  - name: sales_to_calendar
+    from: dbo.D_GSL.FSCL_DATE
+    to: dbo.DIM_DATE.DATE_ID
+    type: many_to_one
+    rule: "Use DIM_DATE for week and month boundaries."
+
+  - name: kpi_to_calendar
+    from: dbo.STORE_KPI.KPI_DATE
+    to: dbo.DIM_DATE.DATE_ID
+    type: many_to_one
+    rule: "Use DIM_DATE for KPI period boundaries."
+
+metric_definitions:
+  - name: store_net_sales_amount
+    formula: "SUM(dbo.D_GSL.SA)"
+    grain: "store + date or higher"
+    meaning: "Net sales amount"
+
+  - name: store_net_sales_qty
+    formula: "SUM(dbo.D_GSL.SQTY)"
+    grain: "store + date or higher"
+    meaning: "Net sales quantity"
+
+  - name: store_tag_sales_amount
+    formula: "SUM(dbo.D_GSL.TAG_SA)"
+    grain: "store + date or higher"
+    meaning: "Tag-price amount corresponding to the net sales lines"
+
+  - name: store_month_total_kpi
+    formula: "SUM(dbo.STORE_KPI.KPI_VAL) for KPI_DATE within the month of the reporting end date"
+    grain: "store + month"
+    meaning: "Monthly KPI total"
+
+  - name: store_kpi_to_last_week
+    formula: "SUM(dbo.STORE_KPI.KPI_VAL) from month start through previous natural week end"
+    grain: "store + reporting_cutoff"
+    meaning: "KPI accumulated through the end of last week"
+
+  - name: store_sales_to_last_week
+    formula: "SUM(dbo.D_GSL.SA) from month start through previous natural week end"
+    grain: "store + reporting_cutoff"
+    meaning: "Sales accumulated through the end of last week"
+
+  - name: month_progress_rate
+    formula: "store_sales_to_last_week / store_month_total_kpi"
+    grain: "store + reporting_cutoff"
+    meaning: "Monthly progress rate through the end of last completed natural week"
+
+date_recipes:
+  - name: previous_natural_week
+    input: as_of_date
+    steps:
+      - "Find the DIM_DATE row where DATE_ID = as_of_date."
+      - "Read current NATURAL_WEEK_NUM."
+      - "Find the week where NATURAL_WEEK_NUM = current NATURAL_WEEK_NUM - 1."
+      - "Use that row's NATURAL_WEEK_START and NATURAL_WEEK_END."
+
+  - name: month_start_to_last_week_end
+    input: as_of_date
+    steps:
+      - "Resolve previous_natural_week."
+      - "Set report_end_date = previous natural week end."
+      - "Set report_month_start = first day of the month containing report_end_date."
+      - "Use report_month_start through report_end_date for month-to-date reporting."
+
+query_patterns:
+  - name: current_store_month_progress_to_last_week
+    purpose: "Current-store monthly KPI progress through the end of the previous natural week"
+    required_tables:
+      - dbo.D_GSL
+      - dbo.STORE_INFO
+      - dbo.STORE_KPI
+      - dbo.DIM_DATE
+    output_fields:
+      - WAREH_ID
+      - WAREH_NAME
+      - STORE_MANAGER
+      - STORE_GROUPS
+      - sales_to_last_week
+      - kpi_to_last_week
+      - month_total_kpi
+      - month_progress_rate
+    sql_reference: sql/examples/current_store_month_progress_to_last_week.sql
+
+avoid:
+  - "Do not use iv_gsl_byday_sum as the main fact source when future drill-down is required."
+  - "Do not calculate previous-week boundaries with hard-coded weekday math if DIM_DATE is available."
+  - "Do not interpret line counts as order counts."

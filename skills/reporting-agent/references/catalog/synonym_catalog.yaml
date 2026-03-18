@@ -1,0 +1,80 @@
+version: 1
+name: reporting_synonym_catalog
+
+metric_synonyms:
+  业绩: sales_amount
+  销售额: sales_amount
+  累计业绩: sales_amount
+  销售占比: sales_share
+  业绩占比: sales_share
+  占比: sales_share
+  组内占比: share_within_parent
+  组内销售占比: share_within_parent
+  结构占比: share_within_parent
+  区域内占比: share_within_parent
+  父级内占比: share_within_parent
+  完成率: completion_rate
+  业绩完成率: completion_rate
+  销量: sales_qty
+  件数: sales_qty
+  当前库存: current_available_inventory
+  当前可用库存: current_available_inventory
+  实时库存: current_available_inventory
+  实时可用库存: current_available_inventory
+  当前在仓库存: current_on_hand_inventory
+  可用库存: available_inventory
+  在仓库存: on_hand_inventory
+  周转: weekly_turnover
+  周转数: weekly_turnover
+  吊牌金额: tag_sales_amount
+  指标: kpi_amount
+  月总指标: month_total_kpi
+  月指标达成: month_progress_rate
+  月指标达成进度: month_progress_rate
+  月进度达成情况: month_progress_rate
+  月进度达成: month_progress_rate
+  达成率: month_progress_rate
+
+dimension_synonyms:
+  门店: store
+  店铺: store
+  区经: region_manager
+  店铺级别: store_level
+  销售组: store_sales_group
+  店铺销售组: store_sales_group
+  地理区域: geographic_area
+  地理区: geographic_area
+  区域: geographic_area
+  店铺业态: store_format
+  正价奥莱: store_format
+  正价/奥莱: store_format
+  新老店: store_new_or_old
+  年季: prod_season_key
+  品类: prod_cat2
+  波段: prod_wave
+  款: prod_no
+  款号: prod_no
+  标准款号: std_prod_no
+  款色: skc
+
+time_scope_synonyms:
+  上周: last_natural_week
+  上周末: last_natural_week
+  截至上周: month_to_last_completed_week
+  截至上周末: month_to_last_completed_week
+  当前库存: current_snapshot
+  当前可用库存: current_snapshot
+  实时库存: current_snapshot
+  实时可用库存: current_snapshot
+  当前在仓库存: current_snapshot
+
+filter_synonyms:
+  现有门店:
+    field: STORE_INFO.STORE_STATE
+    op: "="
+    value: 现有店铺
+
+default_filters:
+  - field: STORE_INFO.STORE_STATE
+    op: "="
+    value: 现有店铺

@@ -1,0 +1,58 @@
+version: 1
+name: reporting_dimension_catalog
+
+dimensions:
+  - id: store
+    label: 门店
+    table: dbo.STORE_INFO
+    field: WAREH_NAME
+    join_key: WAREH_ID
+    groupable: true
+    filterable: true
+    category: store
+
+  - id: region_manager
+    label: 区经
+    table: dbo.STORE_INFO
+    field: STORE_MANAGER
+    join_key: WAREH_ID
+    groupable: true
+    filterable: true
+    category: store
+
+  - id: store_level
+    label: 店铺级别
+    table: dbo.STORE_INFO
+    field: STORE_LEVEL
+    join_key: WAREH_ID
+    groupable: true
+    filterable: true
+    category: store
+
+  - id: store_sales_group
+    label: 店铺销售组
+    table: dbo.STORE_INFO
+    field: STORE_GROUPS
+    join_key: WAREH_ID
+    groupable: true
+    filterable: true
+    category: store
+
+  - id: prod_season_key
+    label: 年季
+    table: dbo.D_GSL
+    field: PROD_TINY_DEVPINFO
+    groupable: true
+    filterable: true
+    category: product
+
+  - id: prod_cat2
+    label: 品类
+    table: dbo.D_GSL
+    field: PROD_CAT2
+    groupable: true
+    filterable: true
+    category: product
+
+defaults:
+  max_group_dimensions: 2

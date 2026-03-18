@@ -1,0 +1,12 @@
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.venv/
+venv/
+.claude/settings.local.json
+config/wechat_webhook.json
+skills/reporting-agent.zip
+skills/reporting-agent1版本.zip
+skills/reporting-agent2.zip
+浙江江苏安徽_销量TOP10款明细_20260315.csv

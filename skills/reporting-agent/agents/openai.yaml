@@ -1,0 +1,4 @@
+interface:
+  display_name: "Reporting Agent"
+  short_description: "Semi-open reporting with time grain"
+  default_prompt: "Use $reporting-agent to analyze store performance, completion rate, or sales share over custom or relative dates and return a markdown table."

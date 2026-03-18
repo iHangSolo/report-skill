@@ -1,0 +1,451 @@
+version: 1
+name: reporting_metric_catalog
+
+metrics:
+  - id: sales_amount
+    label: 业绩
+    exposure: public
+    description: 净销售业绩金额。
+    business_meaning: 用于看销售额、业绩排行、分组汇总。
+    positive_examples:
+      - 上周各品类业绩
+      - 本月各区经业绩排行
+    source_table: dbo.D_GSL
+    formula_sql: SUM(COALESCE(D_GSL.SA, 0))
+    date_field: D_GSL.FSCL_DATE
+    compatible_dimension_categories:
+      - store
+      - product
+    compatible_dimensions:
+      - store
+      - region_manager
+      - store_level
+      - store_sales_group
+      - geographic_area
+      - store_format
+      - store_new_or_old
+      - prod_season_key
+      - prod_cat2
+      - prod_wave
+      - prod_no
+      - std_prod_no
+      - skc
+
+  - id: sales_qty
+    label: 销量
+    exposure: public
+    description: 净销售数量。
+    source_table: dbo.D_GSL
+    formula_sql: SUM(COALESCE(D_GSL.SQTY, 0))
+    date_field: D_GSL.FSCL_DATE
+    compatible_dimension_categories:
+      - store
+      - product
+    compatible_dimensions:
+      - store
+      - region_manager
+      - store_level
+      - store_sales_group
+      - geographic_area
+      - store_format
+      - store_new_or_old
+      - prod_season_key
+      - prod_cat2
+      - prod_wave
+      - prod_no
+      - std_prod_no
+      - skc
+
+  - id: sales_share
+    label: 销售占比
+    exposure: public
+    description: 当前分组业绩占当前查询范围总业绩的比例。
+    business_meaning: 默认是全局占比；如果存在时间粒度，则默认按同一时间桶内计算分母。
+    positive_examples:
+      - 上周各品类销售占比
+      - 本月各门店销售占比
+    ambiguity_notes:
+      - 如果用户只说占比但没有明确是全局占比还是父级内占比，需要优先询问。
+    type: derived
+    formula: sales_amount / total_sales_amount_in_scope
+    depends_on:
+      - sales_amount
+    compatible_dimension_categories:
+      - store
+      - product
+    compatible_dimensions:
+      - store
+      - region_manager
+      - store_level
+      - store_sales_group
+      - geographic_area
+      - store_format
+      - store_new_or_old
+      - prod_season_key
+      - prod_cat2
+      - prod_wave
+      - prod_no
+      - std_prod_no
+      - skc
+    cautions:
+      - Sales share is a global share within the current query scope, not a parent-group share.
+
+  - id: share_within_parent
+    label: 组内销售占比
+    exposure: public
+    description: 当前分组业绩占其父级分组总业绩的比例。
+    business_meaning: 适用于结构分析，例如某区域内各波段占比、某区经下各门店占比。
+    positive_examples:
+      - 上周各地理区域按品类的组内销售占比
+      - 本月各区经下各门店组内销售占比
+    ambiguity_notes:
+      - 父级分组默认为最后一个业务维度之前的所有业务分组列；时间粒度列会自动参与同桶分区。
+    type: derived
+    formula: sales_amount / parent_group_sales_amount
+    depends_on:
+      - sales_amount
+    compatible_dimension_categories:
+      - store
+      - product
+    compatible_dimensions:
+      - store
+      - region_manager
+      - store_level
+      - store_sales_group
+      - geographic_area
+      - store_format
+      - store_new_or_old
+      - prod_season_key
+      - prod_cat2
+      - prod_wave
+      - prod_no
+      - std_prod_no
+      - skc
+    cautions:
+      - Group share requires at least two business dimensions. The last business dimension is treated as the child split by default.
+
+  - id: tag_sales_amount
+    label: 吊牌金额
+    exposure: public
+    description: 吊牌金额汇总，不等同于实际净业绩。
+    source_table: dbo.D_GSL
+    formula_sql: SUM(COALESCE(D_GSL.TAG_SA, 0))
+    date_field: D_GSL.FSCL_DATE
+    compatible_dimension_categories:
+      - store
+      - product
+    compatible_dimensions:
+      - store
+      - region_manager
+      - store_level
+      - store_sales_group
+      - geographic_area
+      - store_format
+      - store_new_or_old
+      - prod_season_key
+      - prod_cat2
+      - prod_wave
+      - prod_no
+      - std_prod_no
+      - skc
+
+  - id: kpi_amount
+    label: 指标
+    exposure: public
+    description: 所选时间范围内的门店 KPI 汇总。
+    source_table: dbo.STORE_KPI
+    formula_sql: SUM(COALESCE(STORE_KPI.KPI_VAL, 0))
+    date_field: dbo.STORE_KPI.KPI_DATE
+    compatible_dimension_categories:
+      - store
+    compatible_dimensions:
+      - store
+      - region_manager
+      - store_level
+      - store_sales_group
+      - geographic_area
+      - store_format
+      - store_new_or_old
+
+  - id: completion_rate
+    label: 完成率
+    exposure: public
+    description: 所选时间范围或时间桶内的业绩 / 指标。
+    business_meaning: 这是通用完成率，不等同于月进度达成率。
+    positive_examples:
+      - 上周各门店完成率
+      - 2025年2月每周完成率
+    ambiguity_notes:
+      - 如果用户只说完成率而没有明确时间语义，可能需要澄清是通用完成率还是月进度达成率。
+    type: derived
+    formula: sales_amount / kpi_amount
+    depends_on:
+      - sales_amount
+      - kpi_amount
+    compatible_dimension_categories:
+      - store
+    compatible_dimensions:
+      - store
+      - region_manager
+      - store_level
+      - store_sales_group
+      - geographic_area
+      - store_format
+      - store_new_or_old
+    cautions:
+      - Completion rate is calculated within the selected reporting range or time bucket as sales amount divided by KPI amount.
+
+  - id: sales_to_last_week
+    label: 截至上周累计业绩
+    exposure: internal
+    source_table: dbo.D_GSL
+    formula_sql: SUM(COALESCE(D_GSL.SA, 0))
+    date_field: dbo.D_GSL.FSCL_DATE
+    required_time_scope: month_to_last_completed_week
+    compatible_dimension_categories:
+      - store
+      - product
+    compatible_dimensions:
+      - store
+      - region_manager
+      - store_level
+      - store_sales_group
+      - geographic_area
+      - store_format
+      - store_new_or_old
+      - prod_season_key
+      - prod_cat2
+      - prod_wave
+      - prod_no
+      - std_prod_no
+      - skc
+
+  - id: current_available_inventory
+    label: 当前可用库存
+    exposure: public
+    description: 当前实时库存表中的可用库存。
+    source_table: dbo.STK
+    formula_sql: SUM(COALESCE(STK.STK_QTY_CMTD, 0))
+    date_field: null
+    required_time_scope: current_snapshot
+    compatible_dimension_categories:
+      - store
+      - product
+    compatible_dimensions:
+      - store
+      - region_manager
+      - store_level
+      - store_sales_group
+      - geographic_area
+      - store_format
+      - store_new_or_old
+      - prod_season_key
+      - prod_cat2
+      - prod_wave
+      - prod_no
+      - std_prod_no
+      - skc
+
+  - id: current_on_hand_inventory
+    label: 当前在仓库存
+    exposure: public
+    description: 当前实时库存表中的在仓库存。
+    source_table: dbo.STK
+    formula_sql: SUM(COALESCE(STK.STK_ON_HAND, 0))
+    date_field: null
+    required_time_scope: current_snapshot
+    compatible_dimension_categories:
+      - store
+      - product
+    compatible_dimensions:
+      - store
+      - region_manager
+      - store_level
+      - store_sales_group
+      - geographic_area
+      - store_format
+      - store_new_or_old
+      - prod_season_key
+      - prod_cat2
+      - prod_wave
+      - prod_no
+      - std_prod_no
+      - skc
+
+  - id: available_inventory
+    label: 可用库存
+    exposure: public
+    description: 历史库存快照中的可用库存。
+    source_table: dbo.D_STK
+    formula_sql: SUM(COALESCE(D_STK.STK_QTY_CMTD, 0))
+    date_field: dbo.D_STK.STK_UPDATE_DATE
+    compatible_dimension_categories:
+      - store
+      - product
+    compatible_dimensions:
+      - store
+      - region_manager
+      - store_level
+      - store_sales_group
+      - geographic_area
+      - store_format
+      - store_new_or_old
+      - prod_season_key
+      - prod_cat2
+      - prod_wave
+      - prod_no
+      - std_prod_no
+      - skc
+
+  - id: on_hand_inventory
+    label: 在仓库存
+    exposure: public
+    description: 历史库存快照中的在仓库存。
+    source_table: dbo.D_STK
+    formula_sql: SUM(COALESCE(D_STK.STK_ON_HAND, 0))
+    date_field: dbo.D_STK.STK_UPDATE_DATE
+    compatible_dimension_categories:
+      - store
+      - product
+    compatible_dimensions:
+      - store
+      - region_manager
+      - store_level
+      - store_sales_group
+      - geographic_area
+      - store_format
+      - store_new_or_old
+      - prod_season_key
+      - prod_cat2
+      - prod_wave
+      - prod_no
+      - std_prod_no
+      - skc
+
+  - id: ending_available_inventory
+    label: 期末可用库存
+    exposure: internal
+    description: 自然周周末历史库存快照中的可用库存。
+    source_table: dbo.D_STK
+    formula_sql: SUM(COALESCE(D_STK.STK_QTY_CMTD, 0))
+    date_field: dbo.D_STK.STK_UPDATE_DATE
+    required_time_scope: last_natural_week
+    compatible_dimension_categories:
+      - store
+      - product
+    compatible_dimensions:
+      - store
+      - region_manager
+      - store_level
+      - store_sales_group
+      - geographic_area
+      - store_format
+      - store_new_or_old
+      - prod_season_key
+      - prod_cat2
+      - prod_wave
+      - prod_no
+      - std_prod_no
+      - skc
+
+  - id: weekly_turnover
+    label: 周转
+    exposure: public
+    description: 该自然周周末可用库存 / 自然周销量。
+    business_meaning: 用于衡量所选分组在自然周内的库存相对销量水平。
+    positive_examples:
+      - 上周各地理区域TOP10款周转
+      - 上周各区经按品类的周转
+    type: derived
+    formula: ending_available_inventory / sales_qty
+    depends_on:
+      - sales_qty
+      - ending_available_inventory
+    required_time_scope: last_natural_week
+    compatible_dimension_categories:
+      - store
+      - product
+    compatible_dimensions:
+      - store
+      - region_manager
+      - store_level
+      - store_sales_group
+      - geographic_area
+      - store_format
+      - store_new_or_old
+      - prod_season_key
+      - prod_cat2
+      - prod_wave
+      - prod_no
+      - std_prod_no
+      - skc
+    cautions:
+      - Weekly turnover only supports natural-week scope in the first version.
+      - Top-product requests default to sales_qty ranking unless the user explicitly says inventory top.
+
+  - id: kpi_to_last_week
+    label: 截至上周累计指标
+    exposure: internal
+    source_table: dbo.STORE_KPI
+    formula_sql: SUM(COALESCE(STORE_KPI.KPI_VAL, 0))
+    date_field: dbo.STORE_KPI.KPI_DATE
+    required_time_scope: month_to_last_completed_week
+    compatible_dimension_categories:
+      - store
+    compatible_dimensions:
+      - store
+      - region_manager
+      - store_level
+      - store_sales_group
+      - geographic_area
+      - store_format
+      - store_new_or_old
+
+  - id: month_total_kpi
+    label: 月总指标
+    exposure: internal
+    source_table: dbo.STORE_KPI
+    formula_sql: SUM(COALESCE(STORE_KPI.KPI_VAL, 0))
+    date_field: dbo.STORE_KPI.KPI_DATE
+    required_time_scope: full_month_of_report_end
+    compatible_dimension_categories:
+      - store
+    compatible_dimensions:
+      - store
+      - region_manager
+      - store_level
+      - store_sales_group
+      - geographic_area
+      - store_format
+      - store_new_or_old
+
+  - id: month_progress_rate
+    label: 月指标达成进度
+    exposure: public
+    description: 截至上周累计业绩 / 月总指标。
+    business_meaning: 这是月度经营跟踪口径，不是单周完成率。
+    positive_examples:
+      - 截至上周各区经按门店的月进度达成情况
+      - 本月截至上周的月指标达成率
+    ambiguity_notes:
+      - 用户提到月进度、月度进度、截至上周月完成率时，通常应归并到该指标。
+    type: derived
+    formula: sales_to_last_week / month_total_kpi
+    depends_on:
+      - sales_to_last_week
+      - month_total_kpi
+    compatible_dimension_categories:
+      - store
+    compatible_dimensions:
+      - store
+      - region_manager
+      - store_level
+      - store_sales_group
+      - geographic_area
+      - store_format
+      - store_new_or_old
+    cautions:
+      - Do not combine month_progress_rate with product dimensions because KPI does not exist at product grain.
+
+defaults:
+  max_metrics: 3
